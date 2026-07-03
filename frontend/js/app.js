@@ -5,15 +5,25 @@ const STATE_MAP = {
   '不合适': 'rejected'
 };
 
+const REVERSE_STATE_MAP = {
+  'pending': '待筛选',
+  'screened': '已初筛',
+  'communicating': '沟通中',
+  'rejected': '不合适'
+};
+
 let currentRecruiterId = 1;
 let currentCandidateId = null;
 let selectedApplicationId = null;
 let selectedCandidateApplicationId = null;
+let currentView = 'home';
+let currentRole = 'recruiter';
 
 function showNotification(message, type = 'success') {
   const notification = document.getElementById('notification');
   notification.textContent = message;
   notification.className = `notification ${type}`;
+  notification.classList.remove('hidden');
   setTimeout(() => {
     notification.classList.add('hidden');
   }, 3000);
@@ -47,7 +57,7 @@ async function loadStatistics() {
     document.getElementById('stat-communicating').textContent = stats.communicating;
     document.getElementById('stat-rejected').textContent = stats.rejected;
   } catch (error) {
-    console.error('Failed to load statistics:', error);
+    showNotification('加载统计数据失败', 'error');
   }
 }
 
@@ -62,8 +72,10 @@ async function loadPositions() {
       option.textContent = pos.title;
       select.appendChild(option);
     });
+    return positions;
   } catch (error) {
-    console.error('Failed to load positions:', error);
+    showNotification('加载职位列表失败', 'error');
+    return [];
   }
 }
 
@@ -72,7 +84,7 @@ async function loadSkills() {
     const skills = await api.getSkills();
     renderSkills(skills, 'filter-skills', [], toggleSkill);
   } catch (error) {
-    console.error('Failed to load skills:', error);
+    showNotification('加载技能标签失败', 'error');
   }
 }
 
@@ -88,13 +100,15 @@ function toggleSkill(skill) {
   loadSkills();
 }
 
-async function loadApplications() {
+async function loadApplications(positionId = null) {
   try {
     const params = {};
     params.recruiterId = currentRecruiterId;
     
-    const positionId = document.getElementById('filter-position').value;
     if (positionId) params.positionId = positionId;
+    
+    const filterPositionId = document.getElementById('filter-position').value;
+    if (!positionId && filterPositionId) params.positionId = filterPositionId;
     
     const status = document.getElementById('filter-status').value;
     if (status) params.status = status;
@@ -108,14 +122,15 @@ async function loadApplications() {
     if (maxExp) params.maxExp = maxExp;
     
     const applications = await api.getApplications(params);
-    renderApplicationList(applications);
+    return applications;
   } catch (error) {
-    console.error('Failed to load applications:', error);
+    showNotification('加载投递列表失败', 'error');
+    return [];
   }
 }
 
-function renderApplicationList(applications) {
-  const list = document.getElementById('application-list');
+function renderApplicationList(applications, containerId = 'application-list', onClick = null) {
+  const list = document.getElementById(containerId);
   list.innerHTML = '';
   
   if (applications.length === 0) {
@@ -128,6 +143,17 @@ function renderApplicationList(applications) {
     card.className = `application-card ${selectedApplicationId === app.id ? 'selected' : ''}`;
     card.dataset.id = app.id;
     
+    const resumePreview = app.candidate.resumeSummary ? 
+      app.candidate.resumeSummary.substring(0, 100) + (app.candidate.resumeSummary.length > 100 ? '...' : '') : 
+      '暂无简历摘要';
+    
+    const recentMsgDisplay = app.recentMessage ? 
+      `<div class="recent-comm">
+        <span class="comm-time">最近沟通：${app.recentMessage.sendTime}</span>
+        <span class="comm-content">${app.recentMessage.content}</span>
+      </div>` : 
+      '<div class="recent-comm"><span class="comm-time">暂无沟通记录</span></div>';
+    
     card.innerHTML = `
       <div class="card-header">
         <div class="card-title">
@@ -137,33 +163,40 @@ function renderApplicationList(applications) {
         ${renderStatusBadge(app.status)}
       </div>
       <div class="card-body">
-        <div class="info-item">
+        <div class="info-row">
           <span class="icon">📧</span>
           <span>${app.candidate.email}</span>
-        </div>
-        <div class="info-item">
           <span class="icon">📱</span>
           <span>${app.candidate.phone}</span>
-        </div>
-        <div class="info-item">
           <span class="icon">💼</span>
           <span>${app.candidate.experience}年经验</span>
         </div>
-        <div class="info-item">
+        <div class="info-row">
           <span class="icon">🏢</span>
           <span>${app.position.company}</span>
         </div>
       </div>
       <div class="card-skills">
-        ${app.candidate.skills.map(s => `<span class="skill-tag">${s}</span>`).join('')}
+        ${app.candidate.skills.slice(0, 4).map(s => `<span class="skill-tag">${s}</span>`).join('')}
+        ${app.candidate.skills.length > 4 ? `<span class="skill-tag">+${app.candidate.skills.length - 4}</span>` : ''}
+      </div>
+      <div class="card-resume">
+        <span class="resume-label">简历摘要：</span>
+        <span class="resume-text">${resumePreview}</span>
       </div>
       <div class="card-footer">
         <span class="time">投递时间：${app.applyTime}</span>
-        ${app.recentMessage ? `<span class="recent-message">最近沟通：${app.recentMessage.content}</span>` : ''}
+        ${recentMsgDisplay}
       </div>
     `;
     
-    card.addEventListener('click', () => selectApplication(app.id));
+    card.addEventListener('click', () => {
+      if (onClick) {
+        onClick(app);
+      } else {
+        selectApplication(app.id);
+      }
+    });
     list.appendChild(card);
   });
 }
@@ -174,12 +207,14 @@ async function selectApplication(id) {
   
   const detailPanel = document.getElementById('detail-panel');
   detailPanel.classList.remove('hidden');
+  document.getElementById('detail-title').textContent = '简历筛选详情';
+  document.getElementById('position-detail-section').classList.add('hidden');
+  document.getElementById('screen-detail-section').classList.remove('hidden');
   
   try {
     const app = await api.getApplicationById(id);
     renderDetailPanel(app);
   } catch (error) {
-    console.error('Failed to load application detail:', error);
     showNotification('加载详情失败', 'error');
   }
 }
@@ -191,7 +226,10 @@ function renderDetailPanel(app) {
   document.getElementById('detail-education').textContent = app.candidate.education;
   document.getElementById('detail-major').textContent = app.candidate.major;
   document.getElementById('detail-experience').textContent = `${app.candidate.experience}年`;
-  document.getElementById('detail-position').textContent = app.position.title;
+  
+  const positionLink = document.getElementById('detail-position');
+  positionLink.innerHTML = `<a href="javascript:void(0)" onclick="viewPositionDetail(${app.position.id})">${app.position.title}</a>`;
+  
   document.getElementById('detail-company').textContent = app.position.company;
   document.getElementById('detail-salary').textContent = app.position.salary;
   document.getElementById('detail-apply-time').textContent = app.applyTime;
@@ -259,7 +297,10 @@ function toggleRejectReason(status) {
 }
 
 async function saveScreenResult() {
-  if (!selectedApplicationId) return;
+  if (!selectedApplicationId) {
+    showNotification('请先选择一条投递记录', 'error');
+    return;
+  }
   
   const screenScore = document.getElementById('screen-score').value;
   const interviewIntention = document.getElementById('screen-intention').value;
@@ -292,12 +333,89 @@ async function saveScreenResult() {
     });
     
     showNotification('筛选结果保存成功');
-    loadStatistics();
-    loadApplications();
+    refreshAllData();
     renderDetailPanel(result);
   } catch (error) {
-    console.error('Failed to save screen result:', error);
     showNotification('保存失败，请重试', 'error');
+  }
+}
+
+async function refreshAllData() {
+  await loadStatistics();
+  const apps = await loadApplications();
+  renderApplicationList(apps);
+}
+
+async function loadPositionList() {
+  try {
+    const positions = await api.getPositions();
+    const filtered = positions.filter(p => p.recruiterId === currentRecruiterId);
+    const list = document.getElementById('position-list');
+    list.innerHTML = '';
+    
+    if (filtered.length === 0) {
+      list.innerHTML = '<p style="text-align: center; padding: 40px; color: #9ca3af;">暂无发布职位</p>';
+      return;
+    }
+    
+    filtered.forEach(pos => {
+      const card = document.createElement('div');
+      card.className = 'position-card';
+      card.dataset.id = pos.id;
+      
+      card.innerHTML = `
+        <div class="pos-header">
+          <h3>${pos.title}</h3>
+        </div>
+        <div class="pos-info">
+          <span class="pos-company">🏢 ${pos.company}</span>
+          <span class="pos-location">📍 ${pos.location}</span>
+          <span class="pos-salary">💰 ${pos.salary}</span>
+        </div>
+        <div class="pos-skills">
+          ${pos.skills.map(s => `<span class="skill-tag">${s}</span>`).join('')}
+        </div>
+        <button class="btn btn-primary view-detail-btn" data-id="${pos.id}">查看详情</button>
+      `;
+      
+      const btn = card.querySelector('.view-detail-btn');
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        viewPositionDetail(pos.id);
+      });
+      
+      card.addEventListener('click', () => viewPositionDetail(pos.id));
+      list.appendChild(card);
+    });
+  } catch (error) {
+    showNotification('加载职位列表失败', 'error');
+  }
+}
+
+async function viewPositionDetail(positionId) {
+  try {
+    const position = await api.getPositionById(positionId);
+    if (!position) {
+      showNotification('职位不存在', 'error');
+      return;
+    }
+    
+    const detailPanel = document.getElementById('detail-panel');
+    detailPanel.classList.remove('hidden');
+    document.getElementById('detail-title').textContent = '职位详情';
+    document.getElementById('screen-detail-section').classList.add('hidden');
+    document.getElementById('position-detail-section').classList.remove('hidden');
+    
+    document.getElementById('pd-title').textContent = position.title;
+    document.getElementById('pd-company').textContent = position.company;
+    document.getElementById('pd-location').textContent = position.location;
+    document.getElementById('pd-salary').textContent = position.salary;
+    renderSkills(position.skills, 'pd-skills');
+    
+    document.getElementById('pd-app-count').textContent = position.applications.length;
+    renderApplicationList(position.applications, 'pd-app-list', (app) => selectApplication(app.id));
+  } catch (error) {
+    showNotification('加载职位详情失败', 'error');
   }
 }
 
@@ -313,7 +431,7 @@ async function loadCandidatesForSelect() {
       select.appendChild(option);
     });
   } catch (error) {
-    console.error('Failed to load candidates:', error);
+    showNotification('加载候选人列表失败', 'error');
   }
 }
 
@@ -322,7 +440,7 @@ async function loadCandidateApplications(candidateId) {
     const candidate = await api.getCandidateById(candidateId);
     renderCandidateApplications(candidate);
   } catch (error) {
-    console.error('Failed to load candidate applications:', error);
+    showNotification('加载投递记录失败', 'error');
   }
 }
 
@@ -340,6 +458,7 @@ function renderCandidateApplications(candidate) {
     card.className = 'candidate-card';
     
     const canMessage = app.status === '已初筛' || app.status === '沟通中';
+    const recentMsgTime = app.recentMessage ? app.recentMessage.sendTime : null;
     
     card.innerHTML = `
       <h3>${app.position.title}</h3>
@@ -349,6 +468,7 @@ function renderCandidateApplications(candidate) {
         <span style="font-size: 14px; color: #4b5563;">${app.position.salary}</span>
       </div>
       <div class="apply-time">投递时间：${app.applyTime}</div>
+      ${recentMsgTime ? `<div class="recent-comm"><span class="comm-time">最近沟通：${recentMsgTime}</span></div>` : ''}
       ${app.status === '不合适' && app.rejectReason ? `
         <div class="reject-reason-box">
           <div class="label">拒绝原因</div>
@@ -383,7 +503,7 @@ async function openMessageModal(applicationId, candidateId) {
     const messages = await api.getMessages(applicationId);
     renderMessageList(messages);
   } catch (error) {
-    console.error('Failed to load messages:', error);
+    showNotification('加载消息失败', 'error');
   }
 }
 
@@ -425,7 +545,10 @@ function renderMessageList(messages) {
 }
 
 async function sendCandidateMessage() {
-  if (!selectedCandidateApplicationId || !currentCandidateId) return;
+  if (!selectedCandidateApplicationId || !currentCandidateId) {
+    showNotification('请先选择一条投递记录', 'error');
+    return;
+  }
   
   const content = document.getElementById('message-content').value.trim();
   if (!content) {
@@ -434,7 +557,7 @@ async function sendCandidateMessage() {
   }
   
   try {
-    const newMessage = await api.sendMessage({
+    await api.sendMessage({
       applicationId: selectedCandidateApplicationId,
       senderId: currentCandidateId,
       senderType: 'candidate',
@@ -447,12 +570,12 @@ async function sendCandidateMessage() {
     const messages = await api.getMessages(selectedCandidateApplicationId);
     renderMessageList(messages);
   } catch (error) {
-    console.error('Failed to send message:', error);
     showNotification('发送失败，请重试', 'error');
   }
 }
 
 function switchRole(role) {
+  currentRole = role;
   const recruiterView = document.getElementById('recruiter-view');
   const candidateView = document.getElementById('candidate-view');
   const recruiterBtn = document.getElementById('recruiter-btn');
@@ -464,13 +587,46 @@ function switchRole(role) {
     recruiterBtn.classList.add('active');
     candidateBtn.classList.remove('active');
     loadStatistics();
-    loadApplications();
+    switchView(currentView);
   } else {
     recruiterView.classList.add('hidden');
     candidateView.classList.remove('hidden');
     recruiterBtn.classList.remove('active');
     candidateBtn.classList.add('active');
     loadCandidatesForSelect();
+  }
+}
+
+function switchView(view) {
+  currentView = view;
+  const homeBtn = document.getElementById('home-btn');
+  const positionsBtn = document.getElementById('positions-btn');
+  const applicationsBtn = document.getElementById('applications-btn');
+  const filterCard = document.getElementById('filter-card');
+  const positionsSection = document.getElementById('positions-section');
+  const applicationsSection = document.getElementById('applications-section');
+  
+  homeBtn.classList.remove('active');
+  positionsBtn.classList.remove('active');
+  applicationsBtn.classList.remove('active');
+  
+  if (view === 'home' || view === 'applications') {
+    applicationsSection.classList.remove('hidden');
+    positionsSection.classList.add('hidden');
+    filterCard.classList.remove('hidden');
+    applicationsBtn.classList.add('active');
+    
+    if (view === 'home') {
+      homeBtn.classList.add('active');
+    }
+    
+    loadApplications().then(apps => renderApplicationList(apps));
+  } else if (view === 'positions') {
+    applicationsSection.classList.add('hidden');
+    positionsSection.classList.remove('hidden');
+    filterCard.classList.add('hidden');
+    positionsBtn.classList.add('active');
+    loadPositionList();
   }
 }
 
@@ -481,20 +637,26 @@ function resetFilters() {
   document.getElementById('filter-max-exp').value = '';
   selectedSkills.length = 0;
   loadSkills();
-  loadApplications();
+  loadApplications().then(apps => renderApplicationList(apps));
 }
 
 function init() {
+  document.getElementById('home-btn').addEventListener('click', () => switchView('home'));
+  document.getElementById('positions-btn').addEventListener('click', () => switchView('positions'));
+  document.getElementById('applications-btn').addEventListener('click', () => switchView('applications'));
+  
   document.getElementById('recruiter-btn').addEventListener('click', () => switchRole('recruiter'));
   document.getElementById('candidate-btn').addEventListener('click', () => switchRole('candidate'));
   
-  document.getElementById('apply-filter').addEventListener('click', loadApplications);
+  document.getElementById('apply-filter').addEventListener('click', () => {
+    loadApplications().then(apps => renderApplicationList(apps));
+  });
   document.getElementById('reset-filter').addEventListener('click', resetFilters);
   
   document.getElementById('close-detail').addEventListener('click', () => {
     document.getElementById('detail-panel').classList.add('hidden');
     selectedApplicationId = null;
-    loadApplications();
+    loadApplications().then(apps => renderApplicationList(apps));
   });
   
   document.getElementById('save-screen').addEventListener('click', saveScreenResult);
@@ -524,8 +686,10 @@ function init() {
   loadStatistics();
   loadPositions();
   loadSkills();
-  loadApplications();
+  loadApplications().then(apps => renderApplicationList(apps));
   loadCandidatesForSelect();
 }
+
+window.viewPositionDetail = viewPositionDetail;
 
 document.addEventListener('DOMContentLoaded', init);

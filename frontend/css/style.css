@@ -25,24 +25,62 @@ body {
   margin: 0 auto;
 }
 
+.header h1 {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.nav-buttons {
+  display: flex;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  padding: 4px;
+}
+
+.nav-btn {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.nav-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.nav-btn.active {
+  background: white;
+  color: #667eea;
+}
+
 .role-switch {
   display: flex;
-  gap: 8px;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  padding: 4px;
 }
 
 .role-btn {
   padding: 8px 16px;
   border: none;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  background: transparent;
   color: white;
   cursor: pointer;
   font-size: 14px;
-  transition: all 0.3s;
+  font-weight: 500;
+  transition: all 0.2s;
 }
 
 .role-btn:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.15);
 }
 
 .role-btn.active {
@@ -226,6 +264,61 @@ body {
   color: #1a1a2e;
 }
 
+.list-section.hidden {
+  display: none;
+}
+
+.position-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.position-card {
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  cursor: pointer;
+  transition: all 0.3s;
+  border-left: 4px solid #667eea;
+}
+
+.position-card:hover {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+}
+
+.pos-header h3 {
+  font-size: 18px;
+  color: #1a1a2e;
+  margin-bottom: 12px;
+}
+
+.pos-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.pos-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.pos-skills .skill-tag {
+  font-size: 11px;
+}
+
+.view-detail-btn {
+  width: 100%;
+}
+
 .application-list {
   display: flex;
   flex-direction: column;
@@ -288,21 +381,24 @@ body {
 .status-badge.rejected { background: #fee2e2; color: #dc2626; }
 
 .card-body {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
   margin-bottom: 12px;
 }
 
-.info-item {
+.card-body .info-row {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 16px;
   font-size: 13px;
   color: #6b7280;
 }
 
-.info-item .icon {
+.info-row span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.info-row .icon {
   width: 16px;
   height: 16px;
   display: inline-flex;
@@ -314,6 +410,7 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  margin-bottom: 12px;
 }
 
 .card-skills .skill-tag {
@@ -321,10 +418,28 @@ body {
   padding: 4px 10px;
 }
 
+.card-resume {
+  background: #f8fafc;
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.card-resume .resume-label {
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.card-resume .resume-text {
+  color: #4b5563;
+}
+
 .card-footer {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  flex-direction: column;
+  gap: 6px;
   padding-top: 12px;
   border-top: 1px solid #f3f4f6;
 }
@@ -334,10 +449,22 @@ body {
   color: #9ca3af;
 }
 
-.recent-message {
+.recent-comm {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.recent-comm .comm-time {
   font-size: 12px;
   color: #6b7280;
-  max-width: 300px;
+  font-weight: 500;
+}
+
+.recent-comm .comm-content {
+  font-size: 13px;
+  color: #4b5563;
+  max-width: 500px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -393,11 +520,19 @@ body {
   overflow-y: auto;
 }
 
-.candidate-info, .application-info, .resume-section, .communication-section, .screen-form {
+.position-detail-section, .screen-detail-section {
+  display: block;
+}
+
+.position-detail-section.hidden, .screen-detail-section.hidden {
+  display: none;
+}
+
+.position-detail, .position-applications, .candidate-info, .application-info, .resume-section, .communication-section, .screen-form {
   margin-bottom: 24px;
 }
 
-.candidate-info h3, .application-info h3, .resume-section h3, .communication-section h3, .screen-form h3 {
+.position-detail h3, .position-applications h3, .candidate-info h3, .application-info h3, .resume-section h3, .communication-section h3, .screen-form h3 {
   font-size: 16px;
   margin-bottom: 16px;
   color: #1a1a2e;
@@ -419,6 +554,15 @@ body {
 
 .info-row span:last-child {
   color: #1a1a2e;
+}
+
+.position-link a {
+  color: #667eea;
+  text-decoration: none;
+}
+
+.position-link a:hover {
+  text-decoration: underline;
 }
 
 .skills-tags {
@@ -611,7 +755,7 @@ body {
 .candidate-card .apply-time {
   font-size: 12px;
   color: #9ca3af;
-  margin-bottom: 16px;
+  margin-bottom: 8px;
 }
 
 .candidate-card .reject-reason-box {
@@ -746,6 +890,7 @@ body {
   font-weight: 500;
   z-index: 2000;
   animation: slideIn 0.3s ease-out;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
 .notification.success {
