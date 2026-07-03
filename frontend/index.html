@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>招聘平台 - 简历筛选系统</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <header class="header">
+      <div class="header-content">
+        <h1>招聘平台 - 简历筛选系统</h1>
+        <div class="role-switch">
+          <button id="recruiter-btn" class="role-btn active">招聘方视角</button>
+          <button id="candidate-btn" class="role-btn">候选人视角</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <div id="recruiter-view" class="view">
+        <aside class="sidebar">
+          <div class="stats-card">
+            <h3>工作台统计</h3>
+            <div class="stats-grid">
+              <div class="stat-item">
+                <span class="stat-value" id="stat-total">0</span>
+                <span class="stat-label">总投递</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-value pending" id="stat-pending">0</span>
+                <span class="stat-label">待筛选</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-value screened" id="stat-screened">0</span>
+                <span class="stat-label">已初筛</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-value communicating" id="stat-communicating">0</span>
+                <span class="stat-label">沟通中</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-value rejected" id="stat-rejected">0</span>
+                <span class="stat-label">不合适</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="filter-card">
+            <h3>筛选条件</h3>
+            <div class="filter-group">
+              <label>职位</label>
+              <select id="filter-position">
+                <option value="">全部职位</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>投递状态</label>
+              <select id="filter-status">
+                <option value="">全部状态</option>
+                <option value="待筛选">待筛选</option>
+                <option value="已初筛">已初筛</option>
+                <option value="沟通中">沟通中</option>
+                <option value="不合适">不合适</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>技能标签</label>
+              <div id="filter-skills" class="skills-filter"></div>
+            </div>
+            <div class="filter-group">
+              <label>工作年限</label>
+              <div class="exp-filter">
+                <input type="number" id="filter-min-exp" placeholder="最低年限" min="0">
+                <span>-</span>
+                <input type="number" id="filter-max-exp" placeholder="最高年限" min="0">
+              </div>
+            </div>
+            <button id="apply-filter" class="btn btn-primary">应用筛选</button>
+            <button id="reset-filter" class="btn btn-secondary">重置</button>
+          </div>
+        </aside>
+
+        <div class="content-area">
+          <div class="list-section">
+            <h2>投递列表</h2>
+            <div id="application-list" class="application-list"></div>
+          </div>
+
+          <div id="detail-panel" class="detail-panel hidden">
+            <div class="detail-header">
+              <h2>简历筛选详情</h2>
+              <button id="close-detail" class="close-btn">×</button>
+            </div>
+            <div class="detail-content">
+              <div class="candidate-info">
+                <h3>候选人信息</h3>
+                <div class="info-row">
+                  <span class="label">姓名：</span>
+                  <span id="detail-name">-</span>
+                </div>
+                <div class="info-row">
+                  <span class="label">邮箱：</span>
+                  <span id="detail-email">-</span>
+                </div>
+                <div class="info-row">
+                  <span class="label">电话：</span>
+                  <span id="detail-phone">-</span>
+                </div>
+                <div class="info-row">
+                  <span class="label">学历：</span>
+                  <span id="detail-education">-</span>
+                </div>
+                <div class="info-row">
+                  <span class="label">专业：</span>
+                  <span id="detail-major">-</span>
+                </div>
+                <div class="info-row">
+                  <span class="label">工作年限：</span>
+                  <span id="detail-experience">-</span>
+                </div>
+                <div class="info-row">
+                  <span class="label">技能：</span>
+                  <div id="detail-skills" class="skills-tags"></div>
+                </div>
+              </div>
+
+              <div class="application-info">
+                <h3>投递信息</h3>
+                <div class="info-row">
+                  <span class="label">投递职位：</span>
+                  <span id="detail-position">-</span>
+                </div>
+                <div class="info-row">
+                  <span class="label">公司：</span>
+                  <span id="detail-company">-</span>
+                </div>
+                <div class="info-row">
+                  <span class="label">薪资：</span>
+                  <span id="detail-salary">-</span>
+                </div>
+                <div class="info-row">
+                  <span class="label">投递时间：</span>
+                  <span id="detail-apply-time">-</span>
+                </div>
+                <div class="info-row">
+                  <span class="label">当前状态：</span>
+                  <span id="detail-status" class="status-badge">-</span>
+                </div>
+              </div>
+
+              <div class="resume-section">
+                <h3>简历摘要</h3>
+                <p id="detail-resume">-</p>
+              </div>
+
+              <div class="communication-section">
+                <h3>沟通记录</h3>
+                <div id="communication-list" class="communication-list"></div>
+              </div>
+
+              <div class="screen-form">
+                <h3>筛选操作</h3>
+                <div class="form-group">
+                  <label>筛选评分 (0-100)</label>
+                  <input type="number" id="screen-score" min="0" max="100" placeholder="请输入评分">
+                </div>
+                <div class="form-group">
+                  <label>面试意向</label>
+                  <select id="screen-intention">
+                    <option value="">请选择</option>
+                    <option value="安排面试">安排面试</option>
+                    <option value="已安排一面">已安排一面</option>
+                    <option value="已安排二面">已安排二面</option>
+                    <option value="不考虑">不考虑</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>筛选状态</label>
+                  <div class="status-options">
+                    <label><input type="radio" name="screen-status" value="待筛选"> 待筛选</label>
+                    <label><input type="radio" name="screen-status" value="已初筛"> 已初筛</label>
+                    <label><input type="radio" name="screen-status" value="沟通中"> 沟通中</label>
+                    <label><input type="radio" name="screen-status" value="不合适"> 不合适</label>
+                  </div>
+                </div>
+                <div class="form-group" id="reject-reason-group">
+                  <label>拒绝原因</label>
+                  <textarea id="reject-reason" placeholder="请填写拒绝原因（标记为不合适时必填）"></textarea>
+                </div>
+                <div class="form-group">
+                  <label>备注</label>
+                  <textarea id="screen-remark" placeholder="请填写备注信息"></textarea>
+                </div>
+                <button id="save-screen" class="btn btn-primary">保存筛选结果</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="candidate-view" class="view hidden">
+        <div class="candidate-container">
+          <div class="candidate-header">
+            <h2>我的投递记录</h2>
+            <select id="candidate-select">
+              <option value="">选择候选人</option>
+            </select>
+          </div>
+          <div id="candidate-applications" class="candidate-applications"></div>
+          <div id="candidate-message-modal" class="modal hidden">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h3>消息沟通</h3>
+                <button class="close-modal-btn">×</button>
+              </div>
+              <div class="modal-body">
+                <div id="message-list" class="message-list"></div>
+                <div class="message-input">
+                  <input type="text" id="message-content" placeholder="输入消息内容">
+                  <button id="send-message" class="btn btn-primary">发送</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <div id="notification" class="notification hidden"></div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
